@@ -835,9 +835,18 @@ rsvpForm.addEventListener('submit', (e) => {
   audio.playCelebration();
 });
 
-// Compute card visibility smoothly from scroll progress
-function updateOverlays(progress) {
-  progressBar.style.width = `${(progress * 100).toFixed(2)}%`;
+// Compute card visibility smoothly from scroll progress (only touches DOM when changed!)
+let lastOverlayProgress = -1;
+let lastOverlayWidth = -1;
+function updateOverlays(progress, force = false) {
+  const vw = window.innerWidth;
+  if (!force && Math.abs(progress - lastOverlayProgress) < 0.00015 && vw === lastOverlayWidth) {
+    return;
+  }
+  lastOverlayProgress = progress;
+  lastOverlayWidth = vw;
+
+  progressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
 
   // Determine nearest chapter
   let nearest = 0;
@@ -860,7 +869,7 @@ function updateOverlays(progress) {
   }
 
   // Smooth fade + gentle float for each card
-  const isMobile = window.innerWidth <= 768;
+  const isMobile = vw <= 768;
   storyCards.forEach((card) => {
     const start = parseFloat(card.dataset.start);
     const peak = parseFloat(card.dataset.peak);
@@ -882,17 +891,24 @@ function updateOverlays(progress) {
     }
 
     const isInteractive = alpha > 0.35;
-    card.style.opacity = alpha.toFixed(3);
-    card.classList.toggle('interactive', isInteractive);
-    card.setAttribute('aria-hidden', String(!isInteractive));
-    card.inert = !isInteractive;
+    const nextState = isInteractive ? '1' : '0';
+    if (card.dataset.interactiveState !== nextState) {
+      card.dataset.interactiveState = nextState;
+      card.classList.toggle('interactive', isInteractive);
+      card.setAttribute('aria-hidden', String(!isInteractive));
+      card.inert = !isInteractive;
+    }
 
-    if (card.classList.contains('hero-card') || card.classList.contains('finale-card')) {
-      card.style.transform = `translate(-50%, ${offset.toFixed(1)}px)`;
-    } else if (isMobile) {
-      card.style.transform = `translate(-50%, ${offset.toFixed(1)}px)`;
-    } else {
-      card.style.transform = `translateY(calc(-50% + ${offset.toFixed(1)}px))`;
+    card.style.opacity = alpha.toFixed(3);
+
+    if (alpha > 0.001 || force) {
+      if (card.classList.contains('hero-card') || card.classList.contains('finale-card')) {
+        card.style.transform = `translate(-50%, ${offset.toFixed(1)}px)`;
+      } else if (isMobile) {
+        card.style.transform = `translate(-50%, ${offset.toFixed(1)}px)`;
+      } else {
+        card.style.transform = `translateY(calc(-50% + ${offset.toFixed(1)}px))`;
+      }
     }
   });
 }
@@ -906,11 +922,17 @@ if (window.visualViewport) {
 let firstFrame = true;
 const loader = document.getElementById('loader');
 
-// Main RAF loop
+// Main RAF loop (automatically pauses when tab is hidden)
 let rafId = 0;
 let lastTime = performance.now();
 let elapsed = 0;
+let isTabHidden = document.hidden;
+
 function animate(now) {
+  if (isTabHidden) {
+    rafId = 0;
+    return;
+  }
   rafId = requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
@@ -927,13 +949,26 @@ function animate(now) {
   }
 
   const smoothProgress = scene.update(dt, elapsed);
-  updateOverlays(smoothProgress);
+  updateOverlays(smoothProgress, firstFrame);
 
   if (firstFrame) {
     firstFrame = false;
-    setTimeout(() => loader.classList.add('hidden'), 350);
+    setTimeout(() => loader.classList.add('hidden'), 280);
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  isTabHidden = document.hidden;
+  if (isTabHidden) {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  } else if (!rafId) {
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(animate);
+  }
+});
 
 rafId = requestAnimationFrame(animate);
 

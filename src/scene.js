@@ -41,6 +41,9 @@ export class WeddingScene {
     this._posVec = new THREE.Vector3();
     this._tgtVec = new THREE.Vector3();
     this._dummy = new THREE.Object3D();
+    this._marigoldMatrices = [];
+    this._jasmineMatrices = [];
+    this.isLowPower = false;
 
     this.initRenderer();
     this.initTexturesAndMaterials();
@@ -51,6 +54,13 @@ export class WeddingScene {
 
     this.onResize = this.handleResize.bind(this);
     window.addEventListener('resize', this.onResize);
+  }
+
+  getTargetPixelRatio() {
+    const dpr = window.devicePixelRatio || 1;
+    if (this.isLowPower) return 1.0;
+    // Keep desktop rendering sharp without 4x pixel explosion on high-DPI laptops
+    return this.width > 1500 ? Math.min(dpr, 1.25) : Math.min(dpr, 1.5);
   }
 
   initRenderer() {
@@ -65,10 +75,26 @@ export class WeddingScene {
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
-      powerPreference: 'high-performance'
+      powerPreference: 'high-performance',
+      stencil: false
     });
+
+    // Detect software WebGL renderers (e.g., SwiftShader / embedded browsers)
+    try {
+      const gl = this.renderer.getContext();
+      const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        const rendererStr = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+        if (/swiftshader|llvmpipe|software/i.test(rendererStr)) {
+          this.isLowPower = true;
+        }
+      }
+    } catch {
+      // ignore detection failures
+    }
+
     this.renderer.setSize(this.width, this.height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(this.getTargetPixelRatio());
     this.renderer.shadowMap.enabled = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
@@ -175,6 +201,39 @@ export class WeddingScene {
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
+    this.matLanternGlow = new THREE.SpriteMaterial({
+      map: this.warmGlowTex,
+      color: '#ffae42',
+      transparent: true,
+      opacity: 0.68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.matUplightGlow = new THREE.SpriteMaterial({
+      map: this.warmGlowTex,
+      color: '#ffb44f',
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.matBulbGlow = new THREE.SpriteMaterial({
+      map: this.warmGlowTex,
+      color: '#ffd27d',
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.matChandelierGlow = new THREE.SpriteMaterial({
+      map: this.warmGlowTex,
+      color: '#ffe092',
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.geoGarlandBead = new THREE.SphereGeometry(0.14, 7, 7);
   }
 
   initSkyAndLighting() {
@@ -213,7 +272,7 @@ export class WeddingScene {
     this.scene.add(this.skyMesh);
 
     // Twinkling stars
-    const starCount = 1200;
+    const starCount = this.isLowPower ? 450 : 750;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const r = 75 + Math.random() * 52;
@@ -289,6 +348,32 @@ export class WeddingScene {
     this.buildSacredMandapam();
     this.buildLotusPondCourtyard();
     this.buildGrandPalaceFacade();
+    this.flushGarlandInstances();
+  }
+
+  flushGarlandInstances() {
+    if (this._marigoldMatrices.length > 0) {
+      const mInst = new THREE.InstancedMesh(
+        this.geoGarlandBead,
+        this.matMarigold,
+        this._marigoldMatrices.length
+      );
+      this._marigoldMatrices.forEach((mat, i) => mInst.setMatrixAt(i, mat));
+      mInst.instanceMatrix.needsUpdate = true;
+      this.scene.add(mInst);
+    }
+    if (this._jasmineMatrices.length > 0) {
+      const jInst = new THREE.InstancedMesh(
+        this.geoGarlandBead,
+        this.matJasmine,
+        this._jasmineMatrices.length
+      );
+      this._jasmineMatrices.forEach((mat, i) => jInst.setMatrixAt(i, mat));
+      jInst.instanceMatrix.needsUpdate = true;
+      this.scene.add(jInst);
+    }
+    this._marigoldMatrices = [];
+    this._jasmineMatrices = [];
   }
 
   createKuthuVilakku(x, z, scale = 1) {
@@ -356,18 +441,16 @@ export class WeddingScene {
       ),
       end
     );
-    const group = new THREE.Group();
-    const beadGeo = new THREE.SphereGeometry(0.14, 8, 8);
+    const dummy = this._dummy;
     for (let i = 0; i <= count; i++) {
       const p = curve.getPoint(i / count);
-      const mat = withJasmine && i % 3 === 1 ? this.matJasmine : this.matMarigold;
-      const bead = new THREE.Mesh(beadGeo, mat);
-      bead.position.copy(p);
-      bead.scale.setScalar(0.88 + Math.sin(i * 1.4) * 0.16);
-      group.add(bead);
+      dummy.position.copy(p);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(0.88 + Math.sin(i * 1.4) * 0.16);
+      dummy.updateMatrix();
+      const targetList = withJasmine && i % 3 === 1 ? this._jasmineMatrices : this._marigoldMatrices;
+      targetList.push(dummy.matrix.clone());
     }
-    this.scene.add(group);
-    return group;
   }
 
   createCarvedPillar(x, z, height = 7.0, scale = 1) {
@@ -463,13 +546,11 @@ export class WeddingScene {
     this.createKuthuVilakku(-3.95, 22.8, 0.95);
     this.createKuthuVilakku(3.95, 22.8, 0.95);
 
-    const l1 = new THREE.PointLight('#ff9f3b', 4.5, 14, 1.5);
-    l1.position.set(-3.65, 2.6, 16.2);
-    const l2 = new THREE.PointLight('#ff9f3b', 4.5, 14, 1.5);
-    l2.position.set(3.65, 2.6, 16.2);
-    this.scene.add(l1, l2);
-    this.pointLightsToFlicker.push({ light: l1, base: 4.5, phase: 1.2 });
-    this.pointLightsToFlicker.push({ light: l2, base: 4.5, phase: 3.1 });
+    // Warm approach lamp glow (single centered PointLight for better GPU performance)
+    const l1 = new THREE.PointLight('#ffa245', 8.2, 20, 1.35);
+    l1.position.set(0, 3.0, 16.4);
+    this.scene.add(l1);
+    this.pointLightsToFlicker.push({ light: l1, base: 8.2, phase: 1.2 });
 
     // Side low sandstone balustrades & marigold swags
     [-5.2, 5.2].forEach((bx) => {
@@ -486,16 +567,7 @@ export class WeddingScene {
         post.position.set(bx, 1.15, z);
         this.scene.add(post);
 
-        const bulb = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: this.warmGlowTex,
-            color: '#ffd27d',
-            transparent: true,
-            opacity: 0.72,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
-          })
-        );
+        const bulb = new THREE.Sprite(this.matBulbGlow);
         bulb.position.set(bx, 2.05, z);
         bulb.scale.set(0.9, 0.9, 1);
         this.scene.add(bulb);
@@ -633,11 +705,11 @@ export class WeddingScene {
     this.doorRightPivot.add(rightDoor);
     this.scene.add(this.doorRightPivot);
 
-    // Warm golden glow radiating right behind the doors
-    const gateGlow = new THREE.PointLight('#ffbb5e', 9.0, 22, 1.4);
-    gateGlow.position.set(0, 3.6, 8.8);
+    // Warm golden glow radiating right behind the doors (also softly washes the colonnade)
+    const gateGlow = new THREE.PointLight('#ffbb5e', 10.5, 28, 1.3);
+    gateGlow.position.set(0, 4.2, 6.2);
     this.scene.add(gateGlow);
-    this.pointLightsToFlicker.push({ light: gateGlow, base: 9.0, phase: 2.0 });
+    this.pointLightsToFlicker.push({ light: gateGlow, base: 10.5, phase: 2.0 });
   }
 
   buildReflectionColonnade() {
@@ -668,18 +740,9 @@ export class WeddingScene {
 
       // Warm uplight sprite at each pillar base
       [-4.1, 4.1].forEach((lx) => {
-        const uplight = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: this.warmGlowTex,
-            color: '#ffb44f',
-            transparent: true,
-            opacity: 0.45,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
-          })
-        );
+        const uplight = new THREE.Sprite(this.matUplightGlow);
         uplight.position.set(lx, 1.1, z);
-        uplight.scale.set(2.4, 2.4, 1);
+        uplight.scale.set(2.2, 2.2, 1);
         this.scene.add(uplight);
       });
 
@@ -712,9 +775,6 @@ export class WeddingScene {
       }
     });
 
-    const aveLight = new THREE.PointLight('#ffa94d', 6.5, 22, 1.35);
-    aveLight.position.set(0, 5.5, 1.0);
-    this.scene.add(aveLight);
   }
 
   createFloatingDiya(x, z, y = 0.06) {
@@ -998,10 +1058,7 @@ export class WeddingScene {
       );
     }
 
-    // Subtle cool-warm twilight pond bounce
-    const pondGlow = new THREE.PointLight('#ff9b60', 6.0, 24, 1.4);
-    pondGlow.position.set(0, 2.2, cz);
-    this.scene.add(pondGlow);
+    // Subtle cool-warm twilight pond bounce handled by palace/mandapam fill lights
   }
 
   buildGrandPalaceFacade() {
@@ -1064,16 +1121,7 @@ export class WeddingScene {
 
       // Hanging glowing chandelier inside top 3 central arches
       if (idx >= 1 && idx <= 3) {
-        const chGlow = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: this.warmGlowTex,
-            color: '#ffe092',
-            transparent: true,
-            opacity: 0.72,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
-          })
-        );
+        const chGlow = new THREE.Sprite(this.matChandelierGlow);
         chGlow.position.set(ax, 4.7, fz - 0.8);
         chGlow.scale.set(4.5, 4.5, 1);
         this.scene.add(chGlow);
@@ -1124,14 +1172,14 @@ export class WeddingScene {
     this.crestMesh.position.set(0, 14.2, fz + 2.8);
     this.scene.add(this.crestMesh);
 
-    const palaceLight = new THREE.PointLight('#ffcc70', 12, 34, 1.2);
-    palaceLight.position.set(0, 6.2, fz + 3.5);
+    const palaceLight = new THREE.PointLight('#ffc86b', 13, 40, 1.15);
+    palaceLight.position.set(0, 5.8, fz + 5.2);
     this.scene.add(palaceLight);
   }
 
   initParticlesAndLanterns() {
     // 1. Falling Rose & Jasmine Petals (InstancedMesh)
-    const petalCount = 260;
+    const petalCount = this.isLowPower ? 90 : 150;
     const petalGeo = new THREE.PlaneGeometry(0.22, 0.28);
     const petalMat = new THREE.MeshBasicMaterial({
       map: this.petalTex,
@@ -1163,7 +1211,7 @@ export class WeddingScene {
     this.scene.add(this.petalsInstanced);
 
     // 2. Ambient Golden Stardust / Fireflies
-    const dustCount = 450;
+    const dustCount = this.isLowPower ? 140 : 240;
     const dustPos = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
       dustPos[i * 3] = (Math.random() - 0.5) * 26;
@@ -1193,21 +1241,13 @@ export class WeddingScene {
       transparent: true,
       opacity: 0.88
     });
-    for (let i = 0; i < 46; i++) {
+    const lanternCount = this.isLowPower ? 18 : 28;
+    for (let i = 0; i < lanternCount; i++) {
       const g = new THREE.Group();
       const body = new THREE.Mesh(lanternBodyGeo, lanternMat);
       g.add(body);
-      const glow = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: this.warmGlowTex,
-          color: '#ffae42',
-          transparent: true,
-          opacity: 0.72,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        })
-      );
-      glow.scale.set(2.2, 2.2, 1);
+      const glow = new THREE.Sprite(this.matLanternGlow);
+      glow.scale.set(1.9, 1.9, 1);
       g.add(glow);
 
       const lx = (Math.random() - 0.5) * 34;
@@ -1265,7 +1305,7 @@ export class WeddingScene {
     );
   }
 
-  spawnFireworkBurst(x, y, z, colorHex = '#ffd76a', count = 56) {
+  spawnFireworkBurst(x, y, z, colorHex = '#ffd76a', count = 36) {
     const pos = new Float32Array(count * 3);
     const vel = [];
     for (let i = 0; i < count; i++) {
@@ -1300,9 +1340,9 @@ export class WeddingScene {
   }
 
   triggerCelebrationBurst() {
-    this.spawnFireworkBurst(-5.5, 13.5, -50, '#ffd978', 72);
-    this.spawnFireworkBurst(5.5, 14.5, -52, '#ff9bb4', 72);
-    this.spawnFireworkBurst(0, 16.5, -54, '#fff1bd', 85);
+    this.spawnFireworkBurst(-5.5, 13.5, -50, '#ffd978', 48);
+    this.spawnFireworkBurst(5.5, 14.5, -52, '#ff9bb4', 48);
+    this.spawnFireworkBurst(0, 16.5, -54, '#fff1bd', 56);
   }
 
   setScrollProgress(p) {
@@ -1328,7 +1368,7 @@ export class WeddingScene {
     this.width = this.container.clientWidth || (vp ? vp.width : window.innerWidth);
     this.height = this.container.clientHeight || (vp ? vp.height : window.innerHeight);
     this.updateCameraProjection();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(this.getTargetPixelRatio());
     this.renderer.setSize(this.width, this.height);
   }
 

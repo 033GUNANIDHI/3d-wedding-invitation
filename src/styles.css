@@ -1,7 +1,7 @@
 :root {
   --gold: #e9c167;
   --gold-bright: #ffe6a3;
-  --maroon-glass: rgba(34, 8, 18, 0.72);
+  --maroon-glass: rgba(34, 8, 18, 0.86);
   --maroon-deep: #1e0610;
   --ivory: #fff6e5;
   --muted: rgba(255, 236, 204, 0.74);
@@ -25,16 +25,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Scroll Progress Top Hairline */
+/* Scroll Progress Top Hairline (GPU transform, zero layout thrash) */
 #progress-bar {
   position: fixed;
   top: 0;
   left: 0;
   height: 3px;
-  width: 0%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
   background: linear-gradient(90deg, #b87e22, #ffe394, #ff99b8, #ffe394);
   z-index: 60;
-  box-shadow: 0 0 12px rgba(255, 212, 110, 0.8);
+  box-shadow: 0 0 10px rgba(255, 212, 110, 0.72);
+  will-change: transform;
 }
 
 /* Fixed Fullscreen 3D Canvas */
@@ -89,14 +92,12 @@ body.modal-open {
   z-index: 95;
   padding: 10px 20px;
   border-radius: 999px;
-  background: rgba(34, 8, 18, 0.92);
+  background: rgba(34, 8, 18, 0.94);
   border: 1px solid var(--gold-bright);
   color: var(--gold-bright);
   font-size: 0.84rem;
   letter-spacing: 0.03em;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   pointer-events: none;
   white-space: nowrap;
   max-width: 92vw;
@@ -188,10 +189,8 @@ body.modal-open {
   gap: 8px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(28, 7, 15, 0.65);
+  background: rgba(28, 7, 15, 0.84);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   color: var(--gold-bright);
   font-family: var(--font-display);
   font-size: 0.95rem;
@@ -221,10 +220,8 @@ body.modal-open {
   gap: 7px;
   padding: 8px 15px;
   border-radius: 999px;
-  background: rgba(28, 7, 15, 0.65);
+  background: rgba(28, 7, 15, 0.84);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   color: var(--ivory);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
@@ -387,10 +384,8 @@ body.modal-open {
   min-width: 62px;
   padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(26, 7, 16, 0.68);
+  background: rgba(26, 7, 16, 0.82);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
@@ -456,8 +451,6 @@ body.modal-open {
   border-radius: 20px;
   background: var(--maroon-glass);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 232, 165, 0.22);
 }
 
@@ -475,10 +468,8 @@ body.modal-open {
   width: min(92vw, 560px);
   padding: 26px 30px;
   border-radius: 22px;
-  background: rgba(26, 7, 16, 0.76);
+  background: rgba(26, 7, 16, 0.88);
   border: 1px solid var(--border-gold);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   text-align: center;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
 }
@@ -690,9 +681,7 @@ body.modal-open {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(8, 3, 14, 0.74);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(8, 3, 14, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
