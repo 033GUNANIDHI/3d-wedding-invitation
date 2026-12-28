@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0818" />
+    <title>Karthik &amp; Priya — 3D Royal Wedding Invitation</title>
+  </head>
+  <body>
+    <!-- Top Gold Scroll Progress Line -->
+    <div id="progress-bar" aria-hidden="true"></div>
+
+    <!-- Fullscreen 3D Canvas -->
+    <div id="webgl-container" aria-label="Interactive 3D Wedding Scene"></div>
+
+    <!-- Subtle Vignette Overlay for Cinematic Readability -->
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- Minimal Loading Veil -->
+    <div id="loader">
+      <div class="loader-ornament">✦</div>
+      <div class="loader-tamil" id="loader-tamil">திருமண அழைப்பிதழ்</div>
+      <div class="loader-names" id="loader-names">Karthik &amp; Priya</div>
+      <div class="loader-bar"><span></span></div>
+    </div>
+
+    <!-- Minimal Top HUD -->
+    <header class="hud-top">
+      <button id="brand-btn" class="brand-badge" title="Return to Royal Gates">
+        <span class="brand-diamond">✦</span>
+        <span id="hud-monogram">K &amp; P</span>
+      </button>
+
+      <div class="hud-actions">
+        <button id="auto-tour-btn" class="hud-pill" title="Auto-fly through the 3D invitation">
+          <span id="auto-tour-icon">▶</span>
+          <span class="pill-text" id="auto-tour-label">Auto Tour</span>
+        </button>
+        <button id="sound-btn" class="hud-pill" aria-pressed="false" title="Toggle temple ambient chime &amp; drone">
+          <span id="sound-icon">♪</span>
+          <span class="pill-text">Sound</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Right-side 3D Chapter Navigation Rail -->
+    <nav class="chapter-rail" id="chapter-rail" aria-label="Invitation Chapters"></nav>
+
+    <!-- Scroll-synchronized Chapter Overlay Cards -->
+    <div class="overlays" id="overlays">
+      <!-- Stop 0: Grand Royal Gates -->
+      <section class="story-card hero-card" data-chapter="0" data-start="0.0" data-peak="0.0" data-end="0.16">
+        <p class="tamil-label" id="hero-tamil"></p>
+        <p class="kicker" id="hero-subtitle"></p>
+        <h1 class="hero-names">
+          <span id="hero-groom"></span>
+          <span class="amp">&amp;</span>
+          <span id="hero-bride"></span>
+        </h1>
+        <p class="hero-date" id="hero-date"></p>
+        <div class="scroll-cue">
+          <span>Scroll to enter the palace</span>
+          <div class="chevron">↓</div>
+        </div>
+      </section>
+
+      <!-- Stop 1: Colonnade Blessing -->
+      <section class="story-card panel-left" data-chapter="1" data-start="0.14" data-peak="0.23" data-end="0.34">
+        <p class="tamil-label" id="blessing-tamil"></p>
+        <h2 class="card-title">Two Souls, One Journey</h2>
+        <div class="ornate-divider"><span>✦</span></div>
+        <p class="card-body" id="blessing-quote"></p>
+        <div class="parents-grid">
+          <div>
+            <strong id="groom-heading"></strong>
+            <span id="groom-parents"></span>
+          </div>
+          <div>
+            <strong id="bride-heading"></strong>
+            <span id="bride-parents"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stop 2: Sacred Mandapam & Wedding Rings -->
+      <section class="story-card panel-left" data-chapter="2" data-start="0.35" data-peak="0.45" data-end="0.56">
+        <p class="kicker">The Sacred Moment</p>
+        <h2 class="card-title">Muhurtham</h2>
+        <div class="ornate-divider"><span>✦</span></div>
+        <div class="detail-block">
+          <span class="detail-label">Wedding Date</span>
+          <strong class="detail-value" id="muhurtham-date"></strong>
+        </div>
+        <div class="detail-block">
+          <span class="detail-label">Auspicious Time</span>
+          <strong class="detail-value gold-text" id="muhurtham-time"></strong>
+        </div>
+        <div class="detail-block">
+          <span class="detail-label">Reception</span>
+          <strong class="detail-value" id="reception-summary"></strong>
+        </div>
+      </section>
+
+      <!-- Stop 3: Lotus Pond Celebrations Timeline -->
+      <section class="story-card panel-right" data-chapter="3" data-start="0.57" data-peak="0.66" data-end="0.76">
+        <p class="kicker">Schedule of Joy</p>
+        <h2 class="card-title">Celebrations</h2>
+        <div class="ornate-divider"><span>✦</span></div>
+        <div class="events-list" id="events-list"></div>
+      </section>
+
+      <!-- Stop 4: Illuminated Palace Venue -->
+      <section class="story-card panel-left" data-chapter="4" data-start="0.76" data-peak="0.84" data-end="0.92">
+        <p class="kicker">Where We Gather</p>
+        <h2 class="card-title" id="venue-name"></h2>
+        <div class="ornate-divider"><span>✦</span></div>
+        <p class="card-body" id="venue-address"></p>
+        <p class="venue-note" id="venue-note"></p>
+        <div class="card-actions">
+          <a id="venue-map-link" class="btn-outline" target="_blank" rel="noopener noreferrer">View Location Map ↗</a>
+        </div>
+      </section>
+
+      <!-- Stop 5: Grand Finale & RSVP -->
+      <section class="story-card finale-card" data-chapter="5" data-start="0.91" data-peak="1.0" data-end="1.05">
+        <p class="tamil-label">அன்புடன் அழைக்கிறோம்</p>
+        <h2 class="card-title">Celebrate With Us</h2>
+        <p class="card-body">Your presence and blessings are the greatest gift on our special day.</p>
+        <div class="card-actions centered">
+          <button id="open-rsvp-btn" class="btn-gold">RSVP &amp; Send Blessings</button>
+          <button id="replay-btn" class="btn-outline">↺ Replay 3D Journey</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom subtle chapter indicator -->
+    <div class="chapter-caption" id="chapter-caption">Royal Gates</div>
+
+    <!-- Virtual Scroll Runway (drives native smooth scrolling!) -->
+    <main id="scroll-runway" aria-label="Scroll to travel through the 3D invitation"></main>
+
+    <!-- RSVP Modal -->
+    <div id="rsvp-modal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rsvp-title">
+        <button id="close-rsvp-btn" class="modal-close" aria-label="Close RSVP dialog">×</button>
+        <p class="kicker">Kind Confirmation</p>
+        <h3 id="rsvp-title">RSVP &amp; Wishes</h3>
+        <div class="ornate-divider"><span>✦</span></div>
+
+        <form id="rsvp-form">
+          <label class="field">
+            <span>Your Full Name</span>
+            <input type="text" id="rsvp-name" required placeholder="e.g., Arjun Kumar" />
+          </label>
+          <label class="field">
+            <span>Will you be attending?</span>
+            <select id="rsvp-status">
+              <option value="yes">Joyfully Attending</option>
+              <option value="maybe">Will Confirm Soon</option>
+              <option value="no">Sending Blessings from Afar</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Number of Guests</span>
+            <input type="number" id="rsvp-guests" min="1" max="12" value="2" />
+          </label>
+          <label class="field">
+            <span>Blessings / Message for the Couple</span>
+            <textarea id="rsvp-message" rows="3" placeholder="Wishing Karthik &amp; Priya a lifetime of joy..."></textarea>
+          </label>
+          <button type="submit" class="btn-gold full-width">Send RSVP ✨</button>
+        </form>
+
+        <div id="rsvp-success" hidden>
+          <div class="success-icon">✦</div>
+          <h4>Thank You for Your Blessings!</h4>
+          <p id="rsvp-success-text"></p>
+          <button id="rsvp-done-btn" class="btn-outline">Return to the Celebration</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
