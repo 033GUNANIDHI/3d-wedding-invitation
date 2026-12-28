@@ -5,6 +5,7 @@ export class WeddingAudio {
     this.master = null;
     this.enabled = false;
     this.droneNodes = [];
+    this.pendingTimers = [];
   }
 
   init() {
@@ -37,24 +38,37 @@ export class WeddingAudio {
     });
   }
 
+  clearPendingTimers() {
+    while (this.pendingTimers.length > 0) {
+      clearTimeout(this.pendingTimers.pop());
+    }
+  }
+
   async toggle() {
     this.init();
     if (!this.ctx) return false;
     if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+      try {
+        await this.ctx.resume();
+      } catch {
+        return false;
+      }
     }
     this.enabled = !this.enabled;
     const now = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(now);
-    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.35 : 0.0, now + 0.6);
+    this.master.gain.setValueAtTime(this.master.gain.value, now);
+    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.35 : 0.0, now + 0.55);
     if (this.enabled) {
       this.playChime(523.25, 0.25);
+    } else {
+      this.clearPendingTimers();
     }
     return this.enabled;
   }
 
   playChime(freq = 659.25, volume = 0.18) {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     const partials = [1, 2.02, 2.98];
     partials.forEach((ratio, i) => {
@@ -74,8 +88,26 @@ export class WeddingAudio {
 
   playCelebration() {
     if (!this.enabled || !this.ctx) return;
+    this.clearPendingTimers();
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      setTimeout(() => this.playChime(f, 0.2), i * 140);
+      const id = setTimeout(() => this.playChime(f, 0.2), i * 140);
+      this.pendingTimers.push(id);
     });
+  }
+
+  dispose() {
+    this.clearPendingTimers();
+    this.droneNodes.forEach((osc) => {
+      try {
+        osc.stop();
+      } catch {
+        // already stopped
+      }
+    });
+    this.droneNodes = [];
+    if (this.ctx) {
+      this.ctx.close().catch(() => {});
+      this.ctx = null;
+    }
   }
 }

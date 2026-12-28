@@ -21,7 +21,6 @@ export class WeddingScene {
     this.pointer = new THREE.Vector2(0, 0);
     this.pointerSmooth = new THREE.Vector2(0, 0);
 
-    this.clock = new THREE.Clock();
     this.flames = [];
     this.pointLightsToFlicker = [];
     this.swayingBells = [];
@@ -41,7 +40,6 @@ export class WeddingScene {
 
     this._posVec = new THREE.Vector3();
     this._tgtVec = new THREE.Vector3();
-    this._upVec = new THREE.Vector3(0, 1, 0);
     this._dummy = new THREE.Object3D();
 
     this.initRenderer();
@@ -162,6 +160,21 @@ export class WeddingScene {
       roughness: 0.62,
       side: THREE.DoubleSide
     });
+
+    // Shared geometries & materials for lamps and floating diyas
+    this.geoFlameTall = new THREE.ConeGeometry(0.06, 0.22, 8);
+    this.matFlameTall = new THREE.MeshBasicMaterial({ color: '#ffdf78' });
+    this.geoDiyaBowl = new THREE.CylinderGeometry(0.18, 0.08, 0.09, 10);
+    this.geoDiyaFlame = new THREE.ConeGeometry(0.045, 0.14, 7);
+    this.matDiyaFlame = new THREE.MeshBasicMaterial({ color: '#ffe585' });
+    this.matWarmHalo = new THREE.SpriteMaterial({
+      map: this.warmGlowTex,
+      color: '#ffba42',
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
   }
 
   initSkyAndLighting() {
@@ -226,8 +239,12 @@ export class WeddingScene {
 
     // Glowing moon high behind the palace
     const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(3.2, 24, 24),
-      new THREE.MeshBasicMaterial({ color: '#fff3d4' })
+      new THREE.SphereGeometry(2.8, 24, 24),
+      new THREE.MeshBasicMaterial({
+        color: '#f7e5be',
+        transparent: true,
+        opacity: 0.88
+      })
     );
     moon.position.set(16, 26, -78);
     this.scene.add(moon);
@@ -237,13 +254,13 @@ export class WeddingScene {
         map: this.glowTex,
         color: '#ffdca0',
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.38,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
     moonHalo.position.copy(moon.position);
-    moonHalo.scale.set(22, 22, 1);
+    moonHalo.scale.set(19, 19, 1);
     this.scene.add(moonHalo);
 
     // Base lighting
@@ -314,23 +331,11 @@ export class WeddingScene {
       [0, -0.34]
     ];
     wickOffsets.forEach(([ox, oz]) => {
-      const flame = new THREE.Mesh(
-        new THREE.ConeGeometry(0.06, 0.22, 8),
-        new THREE.MeshBasicMaterial({ color: '#ffdf78' })
-      );
+      const flame = new THREE.Mesh(this.geoFlameTall, this.matFlameTall);
       flame.position.set(ox, 2.2, oz);
       group.add(flame);
 
-      const halo = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: this.warmGlowTex,
-          color: '#ffba42',
-          transparent: true,
-          opacity: 0.78,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        })
-      );
+      const halo = new THREE.Sprite(this.matWarmHalo);
       halo.position.set(ox, 2.24, oz);
       halo.scale.set(0.95, 0.95, 1);
       group.add(halo);
@@ -716,29 +721,14 @@ export class WeddingScene {
     const g = new THREE.Group();
     g.position.set(x, y, z);
 
-    const bowl = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.08, 0.09, 10),
-      this.matBrass
-    );
+    const bowl = new THREE.Mesh(this.geoDiyaBowl, this.matBrass);
     g.add(bowl);
 
-    const flame = new THREE.Mesh(
-      new THREE.ConeGeometry(0.045, 0.14, 7),
-      new THREE.MeshBasicMaterial({ color: '#ffe585' })
-    );
+    const flame = new THREE.Mesh(this.geoDiyaFlame, this.matDiyaFlame);
     flame.position.y = 0.1;
     g.add(flame);
 
-    const sprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.warmGlowTex,
-        color: '#ffb53c',
-        transparent: true,
-        opacity: 0.8,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
+    const sprite = new THREE.Sprite(this.matWarmHalo);
     sprite.position.y = 0.12;
     sprite.scale.set(0.82, 0.82, 1);
     g.add(sprite);
@@ -952,12 +942,16 @@ export class WeddingScene {
     pond.position.set(0, 0.05, cz);
     this.scene.add(pond);
 
-    // Pond perimeter gold border
+    // Pond perimeter border on all 4 sides
     const curbFront = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.25, 0.4), this.matDarkMaroon);
     curbFront.position.set(0, 0.12, cz + 7.1);
     const curbBack = curbFront.clone();
     curbBack.position.set(0, 0.12, cz - 7.1);
-    this.scene.add(curbFront, curbBack);
+    const curbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 14.6), this.matDarkMaroon);
+    curbLeft.position.set(-12.1, 0.12, cz);
+    const curbRight = curbLeft.clone();
+    curbRight.position.set(12.1, 0.12, cz);
+    this.scene.add(curbFront, curbBack, curbLeft, curbRight);
 
     // Lotus flowers & lily pads
     const padMat = new THREE.MeshStandardMaterial({ color: '#1b5d36', roughness: 0.65 });
@@ -1030,28 +1024,43 @@ export class WeddingScene {
     wall.position.set(0, 4.9, fz - 2.0);
     this.scene.add(wall);
 
-    // 5 glowing golden archways across the facade
+    // 5 glowing golden archways across the facade (arch-shaped glow fits cleanly inside torus)
     [-9.2, -4.6, 0, 4.6, 9.2].forEach((ax, idx) => {
       const h = idx === 2 ? 6.2 : 5.2;
       const w = idx === 2 ? 3.8 : 3.2;
+      const r = w / 2;
+      const springY = h - 0.55;
+
+      const archShape = new THREE.Shape();
+      archShape.moveTo(-r, 0);
+      archShape.lineTo(r, 0);
+      archShape.lineTo(r, springY);
+      archShape.absarc(0, springY, r, 0, Math.PI, false);
+      archShape.closePath();
 
       const glowPanel = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, h),
+        new THREE.ShapeGeometry(archShape, 24),
         new THREE.MeshBasicMaterial({
           color: idx === 2 ? '#ffd98a' : '#ffbd66',
           transparent: true,
           opacity: idx === 2 ? 0.85 : 0.68
         })
       );
-      glowPanel.position.set(ax, 0.8 + h / 2, fz - 1.26);
+      glowPanel.position.set(ax, 0.8, fz - 1.26);
       this.scene.add(glowPanel);
 
       const archTop = new THREE.Mesh(
-        new THREE.TorusGeometry(w / 2, 0.18, 10, 24, Math.PI),
+        new THREE.TorusGeometry(r, 0.18, 10, 24, Math.PI),
         this.matGold
       );
-      archTop.position.set(ax, 0.8 + h - 0.55, fz - 1.2);
+      archTop.position.set(ax, 0.8 + springY, fz - 1.2);
       this.scene.add(archTop);
+
+      const jambLeft = new THREE.Mesh(new THREE.BoxGeometry(0.24, springY, 0.24), this.matGold);
+      jambLeft.position.set(ax - r, 0.8 + springY / 2, fz - 1.2);
+      const jambRight = jambLeft.clone();
+      jambRight.position.set(ax + r, 0.8 + springY / 2, fz - 1.2);
+      this.scene.add(jambLeft, jambRight);
 
       // Hanging glowing chandelier inside top 3 central arches
       if (idx >= 1 && idx <= 3) {
@@ -1092,11 +1101,13 @@ export class WeddingScene {
       dome.position.set(dx, 9.48, fz - 1.8);
       this.scene.add(dome);
 
+      const kalasamH = i === 1 ? 1.5 : 1.0;
       const kalasam = new THREE.Mesh(
-        new THREE.ConeGeometry(0.24, i === 1 ? 1.5 : 1.0, 10),
+        new THREE.ConeGeometry(0.24, kalasamH, 10),
         this.matGold
       );
-      kalasam.position.set(dx, 9.48 + r * 0.88 + 0.6, fz - 1.8);
+      // Seat kalasam snugly onto the dome apex with slight overlap (no floating gap)
+      kalasam.position.set(dx, 9.48 + r * 0.88 + kalasamH * 0.5 - 0.14, fz - 1.8);
       this.scene.add(kalasam);
     });
 
@@ -1226,7 +1237,7 @@ export class WeddingScene {
         new THREE.Vector3(2.0, 3.4, -20.2), // 0.60 Emerging toward lotus pond
         new THREE.Vector3(-4.8, 3.6, -26.2), // 0.67 Lotus Pond & Lanterns
         new THREE.Vector3(4.6, 4.3, -31.8), // 0.77 Elevated crane across pond
-        new THREE.Vector3(0.6, 4.8, -34.2), // 0.85 Illuminated Palace Hall
+        new THREE.Vector3(0.4, 5.4, -31.0), // 0.85 Illuminated Palace Hall
         new THREE.Vector3(0, 6.9, -28.0) // 1.00 Grand Finale Sky & Crest
       ],
       false,
@@ -1244,8 +1255,8 @@ export class WeddingScene {
         new THREE.Vector3(-0.2, 2.9, -16.2),
         new THREE.Vector3(0, 2.1, -29.0),
         new THREE.Vector3(0.4, 1.9, -31.5),
-        new THREE.Vector3(0, 4.0, -43.5),
-        new THREE.Vector3(0, 5.4, -44.0),
+        new THREE.Vector3(0, 4.6, -43.5),
+        new THREE.Vector3(0, 5.8, -44.0),
         new THREE.Vector3(0, 12.2, -42.5)
       ],
       false,
@@ -1317,6 +1328,7 @@ export class WeddingScene {
     this.width = this.container.clientWidth || (vp ? vp.width : window.innerWidth);
     this.height = this.container.clientHeight || (vp ? vp.height : window.innerHeight);
     this.updateCameraProjection();
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(this.width, this.height);
   }
 
@@ -1478,6 +1490,23 @@ export class WeddingScene {
 
   dispose() {
     window.removeEventListener('resize', this.onResize);
+    const disposedGeos = new Set();
+    const disposedMats = new Set();
+    this.scene.traverse((obj) => {
+      if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+        disposedGeos.add(obj.geometry);
+        obj.geometry.dispose();
+      }
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (!disposedMats.has(m)) {
+            disposedMats.add(m);
+            m.dispose();
+          }
+        });
+      }
+    });
     this.renderer.dispose();
   }
 }

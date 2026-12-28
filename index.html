@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0c0818" />
+    <meta name="description" content="An interactive 3D South Indian royal wedding invitation with scroll-driven temple fly-through, countdown, RSVP, wishes wall, and bilingual support." />
+    <meta property="og:title" content="Karthik &amp; Priya — 3D Royal Wedding Invitation" />
+    <meta property="og:description" content="Step inside a glowing 3D temple courtyard and celebrate our special day." />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>Karthik &amp; Priya — 3D Royal Wedding Invitation</title>
   </head>
   <body>
@@ -16,6 +23,9 @@
     <!-- Subtle Vignette Overlay for Cinematic Readability -->
     <div class="vignette" aria-hidden="true"></div>
 
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
     <!-- Minimal Loading Veil -->
     <div id="loader">
       <div class="loader-ornament">✦</div>
@@ -26,19 +36,22 @@
 
     <!-- Minimal Top HUD -->
     <header class="hud-top">
-      <button id="brand-btn" class="brand-badge" title="Return to Royal Gates">
+      <button id="brand-btn" class="brand-badge" type="button" title="Return to Royal Gates">
         <span class="brand-diamond">✦</span>
         <span id="hud-monogram">K &amp; P</span>
       </button>
 
       <div class="hud-actions">
-        <button id="auto-tour-btn" class="hud-pill" title="Auto-fly through the 3D invitation">
+        <button id="lang-btn" class="hud-pill" type="button" title="Switch language (English / Tamil)" aria-label="Switch language">
+          <span id="lang-label">தமிழ்</span>
+        </button>
+        <button id="auto-tour-btn" class="hud-pill" type="button" title="Auto-fly through the 3D invitation">
           <span id="auto-tour-icon">▶</span>
           <span class="pill-text" id="auto-tour-label">Auto Tour</span>
         </button>
-        <button id="sound-btn" class="hud-pill" aria-pressed="false" title="Toggle temple ambient chime &amp; drone">
+        <button id="sound-btn" class="hud-pill" type="button" aria-pressed="false" title="Toggle temple ambient chime &amp; drone">
           <span id="sound-icon">♪</span>
-          <span class="pill-text">Sound</span>
+          <span class="pill-text" id="sound-label">Sound</span>
         </button>
       </div>
     </header>
@@ -58,16 +71,26 @@
           <span id="hero-bride"></span>
         </h1>
         <p class="hero-date" id="hero-date"></p>
-        <div class="scroll-cue">
-          <span>Scroll to enter the palace</span>
-          <div class="chevron">↓</div>
+
+        <!-- Live Countdown Timer -->
+        <div class="countdown" id="countdown" aria-live="off">
+          <div class="countdown-box"><strong id="cd-days">00</strong><span id="cd-days-lbl">Days</span></div>
+          <div class="countdown-box"><strong id="cd-hours">00</strong><span id="cd-hours-lbl">Hrs</span></div>
+          <div class="countdown-box"><strong id="cd-mins">00</strong><span id="cd-mins-lbl">Min</span></div>
+          <div class="countdown-box"><strong id="cd-secs">00</strong><span id="cd-secs-lbl">Sec</span></div>
         </div>
+        <p class="countdown-status" id="countdown-status" hidden></p>
+
+        <button id="enter-palace-btn" class="scroll-cue-btn" type="button">
+          <span id="scroll-cue-text">Scroll to enter the palace</span>
+          <span class="chevron" aria-hidden="true">↓</span>
+        </button>
       </section>
 
       <!-- Stop 1: Colonnade Blessing -->
       <section class="story-card panel-left" data-chapter="1" data-start="0.14" data-peak="0.23" data-end="0.34">
         <p class="tamil-label" id="blessing-tamil"></p>
-        <h2 class="card-title">Two Souls, One Journey</h2>
+        <h2 class="card-title" id="blessing-title">Two Souls, One Journey</h2>
         <div class="ornate-divider"><span>✦</span></div>
         <p class="card-body" id="blessing-quote"></p>
         <div class="parents-grid">
@@ -84,51 +107,60 @@
 
       <!-- Stop 2: Sacred Mandapam & Wedding Rings -->
       <section class="story-card panel-left" data-chapter="2" data-start="0.35" data-peak="0.45" data-end="0.56">
-        <p class="kicker">The Sacred Moment</p>
-        <h2 class="card-title">Muhurtham</h2>
+        <p class="kicker" id="muhurtham-kicker">The Sacred Moment</p>
+        <h2 class="card-title" id="muhurtham-title">Muhurtham</h2>
         <div class="ornate-divider"><span>✦</span></div>
         <div class="detail-block">
-          <span class="detail-label">Wedding Date</span>
+          <span class="detail-label" id="label-wedding-date">Wedding Date</span>
           <strong class="detail-value" id="muhurtham-date"></strong>
         </div>
         <div class="detail-block">
-          <span class="detail-label">Auspicious Time</span>
+          <span class="detail-label" id="label-auspicious-time">Auspicious Time</span>
           <strong class="detail-value gold-text" id="muhurtham-time"></strong>
         </div>
         <div class="detail-block">
-          <span class="detail-label">Reception</span>
+          <span class="detail-label" id="label-reception">Reception</span>
           <strong class="detail-value" id="reception-summary"></strong>
+        </div>
+        <div class="card-actions">
+          <button id="add-calendar-btn" class="btn-outline" type="button">📅 Add to Calendar</button>
         </div>
       </section>
 
       <!-- Stop 3: Lotus Pond Celebrations Timeline -->
       <section class="story-card panel-right" data-chapter="3" data-start="0.57" data-peak="0.66" data-end="0.76">
-        <p class="kicker">Schedule of Joy</p>
-        <h2 class="card-title">Celebrations</h2>
+        <p class="kicker" id="events-kicker">Schedule of Joy</p>
+        <h2 class="card-title" id="events-title">Celebrations</h2>
         <div class="ornate-divider"><span>✦</span></div>
         <div class="events-list" id="events-list"></div>
       </section>
 
       <!-- Stop 4: Illuminated Palace Venue -->
       <section class="story-card panel-left" data-chapter="4" data-start="0.76" data-peak="0.84" data-end="0.92">
-        <p class="kicker">Where We Gather</p>
+        <p class="kicker" id="venue-kicker">Where We Gather</p>
         <h2 class="card-title" id="venue-name"></h2>
         <div class="ornate-divider"><span>✦</span></div>
         <p class="card-body" id="venue-address"></p>
         <p class="venue-note" id="venue-note"></p>
         <div class="card-actions">
           <a id="venue-map-link" class="btn-outline" target="_blank" rel="noopener noreferrer">View Location Map ↗</a>
+          <a id="venue-phone-link" class="btn-outline" href="#">📞 Call</a>
         </div>
       </section>
 
       <!-- Stop 5: Grand Finale & RSVP -->
       <section class="story-card finale-card" data-chapter="5" data-start="0.91" data-peak="1.0" data-end="1.05">
         <p class="tamil-label">அன்புடன் அழைக்கிறோம்</p>
-        <h2 class="card-title">Celebrate With Us</h2>
-        <p class="card-body">Your presence and blessings are the greatest gift on our special day.</p>
+        <h2 class="card-title" id="finale-title">Celebrate With Us</h2>
+        <p class="card-body" id="finale-body">Your presence and blessings are the greatest gift on our special day.</p>
         <div class="card-actions centered">
-          <button id="open-rsvp-btn" class="btn-gold">RSVP &amp; Send Blessings</button>
-          <button id="replay-btn" class="btn-outline">↺ Replay 3D Journey</button>
+          <button id="open-rsvp-btn" class="btn-gold" type="button">RSVP &amp; Send Blessings</button>
+          <button id="open-wishes-btn" class="btn-outline" type="button">Wishes Wall (<span id="wishes-count">0</span>)</button>
+        </div>
+        <div class="card-actions centered secondary-actions">
+          <button id="share-btn" class="btn-outline btn-compact" type="button">↗ Share Invite</button>
+          <button id="whatsapp-btn" class="btn-outline btn-compact" type="button">💬 WhatsApp</button>
+          <button id="replay-btn" class="btn-outline btn-compact" type="button">↺ Replay</button>
         </div>
       </section>
     </div>
@@ -139,43 +171,61 @@
     <!-- Virtual Scroll Runway (drives native smooth scrolling!) -->
     <main id="scroll-runway" aria-label="Scroll to travel through the 3D invitation"></main>
 
-    <!-- RSVP Modal -->
+    <!-- RSVP & Wishes Modal -->
     <div id="rsvp-modal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rsvp-title">
-        <button id="close-rsvp-btn" class="modal-close" aria-label="Close RSVP dialog">×</button>
-        <p class="kicker">Kind Confirmation</p>
+        <button id="close-rsvp-btn" class="modal-close" type="button" aria-label="Close RSVP dialog">×</button>
+        <p class="kicker" id="rsvp-kicker">Kind Confirmation</p>
         <h3 id="rsvp-title">RSVP &amp; Wishes</h3>
         <div class="ornate-divider"><span>✦</span></div>
 
-        <form id="rsvp-form">
-          <label class="field">
-            <span>Your Full Name</span>
-            <input type="text" id="rsvp-name" required placeholder="e.g., Arjun Kumar" />
-          </label>
-          <label class="field">
-            <span>Will you be attending?</span>
-            <select id="rsvp-status">
-              <option value="yes">Joyfully Attending</option>
-              <option value="maybe">Will Confirm Soon</option>
-              <option value="no">Sending Blessings from Afar</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Number of Guests</span>
-            <input type="number" id="rsvp-guests" min="1" max="12" value="2" />
-          </label>
-          <label class="field">
-            <span>Blessings / Message for the Couple</span>
-            <textarea id="rsvp-message" rows="3" placeholder="Wishing Karthik &amp; Priya a lifetime of joy..."></textarea>
-          </label>
-          <button type="submit" class="btn-gold full-width">Send RSVP ✨</button>
-        </form>
+        <!-- Modal Tabs -->
+        <div class="modal-tabs" role="tablist">
+          <button id="tab-rsvp" class="modal-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-rsvp">RSVP</button>
+          <button id="tab-wishes" class="modal-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-wishes">
+            <span id="tab-wishes-label">Wishes</span> (<span id="modal-wishes-count">0</span>)
+          </button>
+        </div>
 
-        <div id="rsvp-success" hidden>
-          <div class="success-icon">✦</div>
-          <h4>Thank You for Your Blessings!</h4>
-          <p id="rsvp-success-text"></p>
-          <button id="rsvp-done-btn" class="btn-outline">Return to the Celebration</button>
+        <div id="panel-rsvp" role="tabpanel" aria-labelledby="tab-rsvp">
+          <form id="rsvp-form">
+            <label class="field">
+              <span id="label-rsvp-name">Your Full Name</span>
+              <input type="text" id="rsvp-name" required maxlength="80" placeholder="e.g., Arjun Kumar" />
+            </label>
+            <label class="field">
+              <span id="label-rsvp-status">Will you be attending?</span>
+              <select id="rsvp-status">
+                <option value="yes">Joyfully Attending</option>
+                <option value="maybe">Will Confirm Soon</option>
+                <option value="no">Sending Blessings from Afar</option>
+              </select>
+            </label>
+            <label class="field" id="rsvp-guests-field">
+              <span id="label-rsvp-guests">Number of Guests</span>
+              <input type="number" id="rsvp-guests" min="1" max="12" value="2" />
+            </label>
+            <label class="field">
+              <span id="label-rsvp-message">Blessings / Message for the Couple</span>
+              <textarea id="rsvp-message" rows="3" maxlength="400" placeholder=""></textarea>
+            </label>
+            <button type="submit" id="rsvp-submit-btn" class="btn-gold full-width">Send RSVP ✨</button>
+          </form>
+
+          <div id="rsvp-success" hidden>
+            <div class="success-icon">✦</div>
+            <h4 id="rsvp-success-title">Thank You for Your Blessings!</h4>
+            <p id="rsvp-success-text"></p>
+            <div class="card-actions centered">
+              <button id="view-wishes-after-btn" class="btn-gold" type="button">View Wishes Wall</button>
+              <button id="rsvp-done-btn" class="btn-outline" type="button">Return</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-wishes" role="tabpanel" aria-labelledby="tab-wishes" hidden>
+          <p class="wishes-hint" id="wishes-hint">Saved locally on this device. Leave your blessing in the RSVP tab!</p>
+          <div class="wishes-list" id="wishes-list"></div>
         </div>
       </div>
     </div>
